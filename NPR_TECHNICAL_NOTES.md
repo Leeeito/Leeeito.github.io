@@ -1,12 +1,89 @@
-# NPRToonRenderer：プログラムの工夫と検証
+# ハクメイの栞 / NPRToonRenderer　プログラムの工夫と検証
 
-更新日：2026年11月19日。現在のC++ / HLSLと既存の計測ログに基づく説明です。
+2026年12月14日更新。タイトル演出は12月12日版、後半の描画基盤のコード例とGPU計測は11月19日掲載時のものです。
 
-公開作品ページ：https://leeeito.github.io/works/nprtoonrenderer/
+[実機映像と場面別の再生](https://leeeito.github.io/works/nprtoonrenderer/#hakumei-film)
 
-## 現在の構成
+## 写真に残る雪、手のひらで消える雪
 
-ネイティブDirectX 12、NPR/PBR共通調整、GPUインスタンシング、近傍地形のストリーミング、遠景の簡易モデル、4段階の画質、ImGuiエディター、雪国フィールドを実装しています。海の描画は既存実装を継続使用します。
+冒頭は雪の降る林道を映します。5秒で景色を写真に閉じ込め、澪が歩き始める11.85秒から90秒のループに入ります。36.6秒に手のひらに落ちた雪は39.1秒までに溶けます。公開映像は導入を含む最初の90秒です。実機では2周目から撮影の導入を繰り返しません。
+
+時間の定義は `src/Game/Cinematics/titleFilm.h` にまとめました。撮影には `titlePhone.cpp` の `TitlePhone::Capture` を使います。GPU上でシーンをコピーし、写真に写った雪だけを止めます。
+
+### 一枚の写真から、澪の肩越しへ
+
+実際に降っている雪の位置を、そのままスマホの写真に残したい。開始5秒で描画結果をGPU上のテクスチャにコピーし、スマホに表示します。カメラは画面の正面から肩越しへ、4つの制御点で定めた三次ベジェ曲線に沿って引きます。スマホの中の雪だけが止まり、その周りでは雪が降り続けます。
+
+`src/Game/Cinematics/titleFilm.cpp / Bezier / Shot`
+
+```cpp
+XMFLOAT3 Bezier(XMFLOAT3 a,XMFLOAT3 b,XMFLOAT3 c,XMFLOAT3 d,float t){
+    return Mix(Mix(Mix(a,b,t),Mix(b,c,t),t),Mix(Mix(b,c,t),Mix(c,d,t),t),t);
+}
+```
+
+```cpp
+f.eye=Bezier(start,nearGlass,Offset(actor,1.23f,1.79f,-.41f),shoulder,t);
+auto focus=Offset(actor,.14f,1.37f,.60f);
+f.target=Mix(phone.center,focus,t);f.up=Mix(phone.up,{0,1,0},t);
+```
+
+Mix は2点の線形補間です。制御点の間を3段階で補間し、カメラ位置を求めます。注視点も同時に手元から進行方向へ移します。
+
+### 一粒の雪を、動く手のひらに合わせる
+
+肩から手首までの距離と腕の長さから、余弦定理で肘の位置を求めます。腕のポーズを決めた後で手のひらの位置をワールド座標に変換し、その位置に雪を落とします。手を上げる動きに合わせて、雪の着地点もついてきます。
+
+### 歩みに少し遅れて揺れる毛先
+
+髪の揺れを大きくすると、着地のたびに短い前髪まで細かく震えました。首の上に置いた基準点の位置を2段階で平滑化し、ばねに渡す加速度を求めます。上下方向の入力は1割に抑え、根元から毛先に向かって慣性を強めました。歩行中の横揺れは約0.9 pxから約5.2 pxへ。頭の動きを差し引くため、ばねを切ったときとの位置の差を測りました。
+
+`src/Engine/Graphics/Model/modelReferenceSecondary.inl / HairMotion`
+
+```cpp
+const float k=-std::expm1(-13.f*dt);
+const auto d1=Sub(anchor,hairAnchorFast),d2=Sub(hairAnchorFast,hairAnchorSlow);
+const float rate=k/dt;
+auto accel=Mul(Sub(d1,d2),rate*rate);
+hairAnchorFast=Add(hairAnchorFast,Mul(d1,k));
+hairAnchorSlow=Add(hairAnchorSlow,Mul(Sub(hairAnchorFast,hairAnchorSlow),k));
+// Reject most of the vertical foot-strike impulse. Soft-limit sudden
+// turns so they cannot throw the short face guides against their stops.
+accel.y*=.10f;
+```
+
+1080pで18〜20.5秒を比較。物理更新は60 Hz、記録は30 fps。髪の25,670頂点それぞれで画面上の左右の振れ幅を求め、その95パーセンタイルを比較しました。
+
+### 反射の動きで、雪解け水の流れを見せる
+
+雪と空の色が近く、水の表面が凍って見えました。異なる方向の波を重ね、高さを求めた式を微分して水面の傾きを計算します。反射には画面内の景色を使い、画面外は空のキューブマップで補います。波の山を追って光が動きます。岸や川底の石は動かさず、泡を下流に流して水の向きを見せました。
+
+`shader/Environment/titleMeltwater.hlsl / StreamWave`
+
+```hlsl
+float3 StreamWave(float2 uv,float t){
+    // Derive the reflection normal from exactly the height used by MeltVS.
+    float2 a=float2(3.8,8.2),b=float2(-7.2,14.8);
+    float2 phase=float2(dot(uv,a),dot(uv,b))+float2(a.y*currentSpeed,b.y*.94)*t;
+    float2 amplitudes=float2(.0078,.0038);
+    float2 derivative=amplitudes*cos(phase);
+    return float3(a*derivative.x+b*derivative.y,dot(amplitudes,sin(phase)));
+}
+```
+
+戻り値の xy が傾き、z が高さです。高さの sin と傾きの cos に同じ位相を使うことで、形状と反射の動きがそろいます。
+
+### 接地と足跡のずれを確かめる
+
+靴底の頂点から輪郭を求め、足裏の位置と向きに合わせて雪面をへこませます。歩行速度を積分した移動距離と足を運ぶペースを同期させ、タイトル収録時に蹴り出し直前を除く支持中の足と足跡の水平ずれを測りました。最大約2.9 mmはこの収録での値です。
+
+- `src/Engine/Graphics/Model/modelSoles.inl` の `InitializeSoles` で靴底の凸包を取得
+- `src/Game/Effects/snowFootprints.cpp` の `SignedDistance` で足跡の縁からの距離を計算
+- `src/Game/Characters/playerTitlePose.cpp` の `PoseForTitle` で歩行に合わせて姿勢を更新
+
+## 描画基盤
+
+シーンの色は線形HDRのRGBA16Fで保持します。雪の明部や空の光を計算した後、`ToneMapHDR` で表示範囲に収め、最終的にはRGBA8のSDRで出力します。通常のリリース版では編集UIを非表示にし、開発中はImGuiで画角や材質、描画負荷を確認します。
 
 ## 光の成分ごとに、NPRとPBRを混ぜる
 
@@ -141,8 +218,12 @@ VSync・自動解像度・DX12デバッグレイヤーはOFF。全条件で描�
 
 生ログ：`tools/pipeline_tests/out/gpu-opt-benchmark-final.log`
 
-## 制作範囲と現在の制限
+## 制作範囲と使用素材
 
-キャラクターと自然物は外部アセットです。自然物はQuaternius Stylized Nature MegaKit Standard（CC0）。白凪町の建物・橋・看板はコードで生成。建物は起動時に区画単位のメッシュとして保持し、距離に応じて細部を描画しない方式です。建物をディスクから逐次読み込む方式ではありません。
+描画基盤、ゲーム側の動き、演出、エディターを制作しました。キャラクターモデルには外部素材を使用しています。顔のSDFや材質マスクを持たない部位には近似処理を使います。
 
-共通描画はLDR出力、環境反射は事前生成した環境マップです。専用SDF・材質マスクがない部位では近似を使います。腕IKは手動ターゲット方式。自動の壁つかみ・遊泳には未対応です。
+- 歩行モーションは [Carnegie Mellon University Motion Capture Database](https://mocap.cs.cmu.edu/) のデータを使用。The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+- 自然物は Quaternius「Stylized Nature MegaKit Standard」と Poly Haven の配布素材を使用。
+- 住宅、塀、電柱には yarenkrmn の [Japanese Street](https://yarenkrmn.itch.io/low-poly-japanese-houses) を使用。
+- 駅周辺は「[3D都市モデル（Project PLATEAU）札幌市（2020年度）](https://www.geospatial.jp/ckan/dataset/plateau-01100-sapporo-shi-2020)」（札幌市／国土交通省）を加工して作成。建物を抽出し、位置・縮尺・方向・用途を変更して架空の町に配置しています。
+- シャッター音は [ulose2piranha の録音](https://freesound.org/people/ulose2piranha/sounds/231286/) を加工して使用（CC0）。公開映像には風の環境音とシャッター音を収録しました。

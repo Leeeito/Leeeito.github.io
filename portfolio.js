@@ -26,7 +26,7 @@
 
   const FIXED_ROUTES = [
     {key:'home',label:'ホーム',group:'',ids:['cover','toc','profile','end']},
-    {key:'nprtoonrenderer',label:'NPRToonRenderer',group:'個人制作',prefix:'npr-',image:'assets/npr-station-hybrid-20261117.png',summary:'NPR / PBRを融合した雪国の探索・撮影ゲーム。描画基盤・最適化・コードの工夫を紹介。',status:'開発中 / DirectX 12'},
+    {key:'nprtoonrenderer',label:'ハクメイの栞',group:'個人制作',prefix:'npr-',image:'assets/hakumei-night.jpg',summary:'雪国を巡る探索・撮影ゲーム。自作の描画基盤 NPRToonRenderer とタイトル演出を、実機映像とコードで紹介します。',status:'開発中 / C++・DirectX 12'},
     {key:'normal-tools',label:'Custom Normal Editing Tools',group:'個人制作',prefix:'cne-',image:'assets/cne-after.jpg',summary:'陰影を整えるBlender法線編集アドオン。実コードのクラス図を掲載。',status:'Blender / Python'},
     {key:'bloom-shift',label:'Bl∞m Shift',group:'チーム制作',prefix:'bloom-',image:'assets/bloom-anim.jpg',summary:'2Dワイヤーアクション。アニメーション実装、企画・仕様、進行管理を担当。',status:'11人 / DirectX 11'},
     {key:'neo-zip',label:'Neo Zip',group:'チーム制作',prefix:'neo-',image:'assets/neozip-title.png',summary:'Unityのマップツールと、データで組み立てるカットシーンシステム。',status:'10人 / Unity'},
@@ -56,7 +56,7 @@
   }
   function visiblePages(){return layout.pages.filter(p=>p.id!=='team-works'&&routeFor(p)===activeRoute);}
   function pageURL(index){const p=layout.pages[index];return routeURL(routeFor(p),p?.id);}
-  function titleFor(route){return route.key==='home'?'富岡栄斗 — Technical Artist / Graphics Engineer':route.label+'｜富岡栄斗 ポートフォリオ';}
+  function titleFor(route){if(route.key==='nprtoonrenderer')return 'ハクメイの栞 / NPRToonRenderer｜富岡栄斗 ポートフォリオ';return route.key==='home'?'富岡栄斗 — Technical Artist / Graphics Engineer':route.label+'｜富岡栄斗 ポートフォリオ';}
   function renderWorkIndex() {
     let html='<h1 class="h1">作品一覧・目次</h1><p class="index-lead">作品名をタップすると、それぞれの詳細ページへ移動します。</p>';
     for(const group of ['個人制作','チーム制作','作品']) {
@@ -74,7 +74,7 @@
   function renderRouteNav() {
     if(activeRoute==='home')return '';
     const r=routeInfo(),sections=visiblePages();
-    return '<nav class="detail-nav" aria-label="この作品の目次"><a class="back-home" href="'+esc(routeURL('home','toc'))+'">← 作品一覧に戻る</a><div class="detail-links">'+sections.map((p,i)=>'<a href="'+esc(pageURL(layout.pages.indexOf(p)))+'" data-section="'+layout.pages.indexOf(p)+'">'+esc(i===0?'概要':p.label.replace(/^(NPRToonRenderer|CNE|Bl∞m Shift|Neo Zip)\s*[—｜]\s*/,''))+'</a>').join('')+'</div></nav>';
+    return '<nav class="detail-nav" aria-label="この作品の目次"><a class="back-home" href="'+esc(routeURL('home','toc'))+'">← 作品一覧に戻る</a><div class="detail-links">'+sections.map((p,i)=>'<a href="'+esc(pageURL(layout.pages.indexOf(p)))+'" data-section="'+layout.pages.indexOf(p)+'">'+esc(i===0?(r.key==='nprtoonrenderer'?'実機映像':'概要'):p.label.replace(/^(NPRToonRenderer|CNE|Bl∞m Shift|Neo Zip)\s*[—｜]\s*/,''))+'</a>').join('')+'</div></nav>';
   }
   function renderRouteFooter() {
     if(activeRoute==='home')return '';
@@ -122,7 +122,7 @@
   function migrateRendererUpdate() {
     const published=window.PUBLISHED_DATA,version=published.layout.rendererUpdateVersion;
     if(!version||layout.rendererUpdateVersion===version||viewOnly)return;
-    const baseline=published.rendererPreviousPages||[];
+    const baseline=(!layout.rendererUpdateVersion&&published.rendererLegacyPages)||published.rendererPreviousPages||[];
     if(!baseline.length)return;
     // Preserve a recoverable draft before updating content. Do not erase the prior storage keys.
     const backupKey='eito-before-renderer-'+version;
@@ -133,7 +133,10 @@
       const index=layout.pages.findIndex(p=>p.id===next.id);
       if(index>=0&&old.has(next.id))layout.pages[index]=mergeRendererNode(old.get(next.id),layout.pages[index],next);
       else if(index<0&&!old.has(next.id)) {
-        let after=0;layout.pages.forEach((p,i)=>{if(p.id.startsWith('npr-'))after=i+1;});
+        // Anchor new sections to the nearest published predecessor in an edited draft.
+        const preceding=published.layout.pages.slice(0,published.layout.pages.indexOf(next)).reverse();
+        const neighbor=preceding.find(p=>layout.pages.some(q=>q.id===p.id));
+        const after=neighbor?layout.pages.findIndex(p=>p.id===neighbor.id)+1:layout.pages.length;
         layout.pages.splice(after,0,deep(next));
       }
     }
@@ -300,6 +303,8 @@
   // Reserve original image dimensions before lazy loading to keep navigation stable.
   const assetSizes = {"assets/npr-editor-workspace.png": [1919, 1079], "assets/bloom-anim.jpg": [1920, 1080], "assets/bloom-gantt.jpg": [1272, 276], "assets/bloom-logo.jpg": [2214, 2235], "assets/bloom-spec.jpg": [1411, 609], "assets/cne-after.jpg": [1576, 849], "assets/cne-average.jpg": [1269, 720], "assets/cne-before.jpg": [1568, 872], "assets/cne-face-back.jpg": [1560, 685], "assets/cne-face-front.jpg": [1572, 753], "assets/cne-files.jpg": [992, 586], "assets/cne-unity.jpg": [769, 429], "assets/neozip-chara.png": [587, 448], "assets/neozip-cutscene.jpg": [842, 610], "assets/neozip-maptool.jpg": [661, 602], "assets/neozip-play.jpg": [1577, 885], "assets/npr-feature.jpg": [506, 286], "assets/npr-feature2.jpg": [532, 292], "assets/npr-imgui.jpg": [434, 839], "assets/npr-main.jpg": [548, 308], "assets/npr-outline.jpg": [532, 298], "assets/npr-shadow-off.jpg": [305, 165], "assets/npr-shadow-on.jpg": [303, 169], "assets/portrait.png": [1250, 1668], "assets/profile-group.jpg": [3840, 2160], "assets/neozip-player-original.png": [512, 512], "assets/neozip-companion-original.png": [510, 825], "assets/exploration-forest.png": [1280, 720], "assets/exploration-coast.png": [1280, 720], "assets/exploration-meadow.png": [1280, 720], "assets/exploration-highlands.png": [1280, 720], "assets/exploration-cape.png": [1280, 720], "assets/exploration-snow.png": [1280, 720]};
   for(const name of ['station-hybrid-20261117','station-npr-20261117','station-pbr-20261117','river-20261116','overlook-20261116','summit-20261116'])assetSizes['assets/npr-'+name+'.png']=[1280,720];
+  assetSizes['assets/hakumei-station.png']=[1280,720];
+  assetSizes['assets/hakumei-editor.png']=[1600,900];
   function IMG(b, cls) {
     const size = assetSizes[b.img];
     const dims = size ? ' width="' + size[0] + '" height="' + size[1] + '"' : '';
@@ -314,6 +319,94 @@
   function FIG(b, cls) {
     return '<figure>' + IMG(b, cls) + (b.cap !== undefined ? '<figcaption>' + T(b.uid, 'cap', b.cap, 'span') + '</figcaption>' : '') + '</figure>';
   }
+
+  function renderFilm(b) {
+    const chapters=(b.chapters||[]).map(([at,name,thumb])=>{
+      const stamp=String(Math.floor(at/60)).padStart(2,'0')+':'+String(at%60).padStart(2,'0');
+      return '<button type="button" data-seek="'+Number(at)+'" aria-label="'+stamp+' '+esc(name)+'から再生">'+
+        '<img alt="" width="1920" height="1080" src="'+esc(src(thumb))+'"><span>'+esc(name)+'</span><small>'+stamp+'</small></button>';
+    });
+    return '<figure class="film" id="'+esc(b.uid)+'">'+
+      '<button type="button" class="reel-start" aria-label="'+esc(b.title)+'を再生"><img alt="" src="'+esc(src(b.poster))+'" width="1600" height="900"><span aria-hidden="true">'+esc(b.duration)+'</span></button>'+
+      '<video hidden controls playsinline preload="none" width="1600" height="900" aria-label="'+esc(b.title)+'" poster="'+esc(src(b.poster))+'" src="'+esc(src(b.video))+'"></video>'+
+      (chapters.length?'<div class="scene-jumps" role="group" aria-label="場面を選んで再生">'+chapters.join('')+'</div>':'')+
+      '<figcaption>'+T(b.uid,'cap',b.cap,'span')+' <a href="'+esc(src(b.video))+'">MP4を開く ↗</a></figcaption></figure>';
+  }
+
+  function setupFilms(doc) {
+    const players=$$('.film video',doc);
+    for(const player of players){
+      const start=$('.reel-start',player.parentElement);
+      const buttons=$$('[data-seek]',player.parentElement);
+      player.addEventListener('play',()=>players.forEach(v=>{if(v!==player)v.pause();}));
+      player.addEventListener('timeupdate',()=>{
+        buttons.forEach((button,i)=>{
+          const next=buttons[i+1];
+          if(player.currentTime>=+button.dataset.seek&&(!next||player.currentTime<+next.dataset.seek))
+            button.setAttribute('aria-current','true');
+          else button.removeAttribute('aria-current');
+        });
+      });
+      let seekAfterLoad;
+      // Simple local preview servers sometimes ignore byte ranges. Give the
+      // browser a seekable source on the first chapter request in that case.
+      let offlineCopy;
+      function seek(at) {
+        if(player.seekable.length && player.seekable.end(player.seekable.length-1)>=at) {
+          player.currentTime=at;
+          return;
+        }
+        if(!['localhost','127.0.0.1','[::1]'].includes(location.hostname)||player.src.startsWith('blob:')){
+          player.currentTime=at;
+          return;
+        }
+        if(!offlineCopy) offlineCopy=fetch(player.src).then(response=>{
+          if(!response.ok)throw Error('video');
+          return response.blob();
+        }).then(blob=>{
+          if(!player.isConnected)return;
+          const url=URL.createObjectURL(blob);
+          player.src=url;
+          player.load();
+        });
+        const request=seekAfterLoad;
+        offlineCopy.then(()=>{
+          if(!player.isConnected||request!==seekAfterLoad)return;
+          player.addEventListener('loadedmetadata',request,{once:true});
+          return player.play();
+        }).catch(()=>{offlineCopy=null;hint('MP4を開いて再生してください。');});
+      }
+      function play(at) {
+        start.hidden=true;
+        player.hidden=false;
+        if(seekAfterLoad)player.removeEventListener('loadedmetadata',seekAfterLoad);
+        if(at!==undefined){
+          seekAfterLoad=()=>seek(at);
+          if(player.readyState)seekAfterLoad();
+          else player.addEventListener('loadedmetadata',seekAfterLoad,{once:true});
+        }
+        const bounds=player.getBoundingClientRect();
+        if(bounds.top<64||bounds.bottom>window.innerHeight-64)player.scrollIntoView({block:'center'});
+        if(at===undefined)player.focus({preventScroll:true});
+        player.play().catch(error=>{if(error.name!=='AbortError')hint('動画の再生ボタンか「MP4を開く」をお試しください。');});
+      }
+      start.addEventListener('click',()=>play());
+      buttons.forEach(button=>button.addEventListener('click',()=>play(Number(button.dataset.seek))));
+    }
+  }
+
+  function featuredTitle() {
+    const work=routes().find(r=>r.key==='nprtoonrenderer');
+    if(!work)return '';
+    const anchor=visibleRendererFilm()?'hakumei-film':'npr-1';
+    return '<a class="film-feature" href="'+esc(routeURL(work.key,anchor))+'">'+
+      '<img alt="雪の林道で、スマホの写真を見つめる澪" width="1920" height="1080" src="assets/hakumei-dawn.jpg">'+
+      '<div class="feature-meta"><span>ハクメイの栞</span><span>'+(anchor==='hakumei-film'?'タイトル映像　01:30':'作品を見る')+'　↗</span></div></a>';
+  }
+  function visibleRendererFilm(){
+    return layout.pages.some(p=>p.id==='npr-1'&&p.blocks.some(b=>b.uid==='hakumei-film'));
+  }
+
 
   function renderEngineering(b) {
     const code=(field)=>'<pre tabindex="0" aria-label="'+esc(b.language+' コード')+'"><code data-k="'+esc(b.uid+'.'+field)+'">'+esc(text[b.uid+'.'+field]??b[field])+'</code></pre>';
@@ -345,20 +438,23 @@
             '<div class="cover-eyebrow">' + T(p.uid, 'eyebrow', b.eyebrow, 'span') + '</div>' +
             '<div class="cover-k">' + T(p.uid, 'k', b.k, 'span') + '</div>' +
             '<div class="cover-lead">' + T(p.uid, 'lead', b.lead, 'span') + '</div>' +
-            '<div class="cover-name">' +
+            '<div class="signature">'+
+              (b.img ? '<div class="cover-visual">' + IMG({...b,cap:b.name}) + '</div>' : '') +
+              '<div><div class="cover-name">' +
               '<span class="ja">' + T(p.uid, 'name', b.name, 'span') + '</span>' +
               '<span class="en">' + T(p.uid, 'en', b.en, 'span') + '</span>' +
             '</div>' +
-            '<div class="cover-school">' + T(p.uid, 'school', b.school, 'span') + '</div>' +
+            '<div class="cover-school">' + T(p.uid, 'school', b.school, 'span') + '</div></div></div>' +
             '<div class="cover-cta">' +
               '<a class="btn primary" data-go-next="1">' + T(p.uid, 'cta1', b.cta1, 'span') + ' ↓</a>' +
               '<a class="btn" data-go-last="1">' + T(p.uid, 'cta2', b.cta2, 'span') + '</a>' +
             '</div>' +
           '</div>' +
-          (b.img ? '<div class="cover-visual">' + IMG(b) + '</div>' : '') +
+          featuredTitle() +
           '</div>';
       }
       case 'toc': return renderWorkIndex();
+      case 'film': return renderFilm(b);
       case 'engineering': return renderEngineering(b);
       case 'lookcompare': return renderLookComparison(b);
       case 'benchmark': return renderBenchmark(b);
@@ -425,6 +521,7 @@
 
   function render() {
     const doc=$('.doc'),r=routeInfo();document.title=titleFor(r);
+    $$("video",doc).forEach(v=>{if(v.src.startsWith("blob:"))URL.revokeObjectURL(v.src);});
     doc.innerHTML=renderRouteNav()+visiblePages().map(p=>{
       const i=layout.pages.indexOf(p);
       return '<section class="page" id="'+esc(p.id)+'" data-page="'+i+'" aria-label="'+esc(p.label)+'">'+
@@ -439,7 +536,8 @@
     $$('[data-go-last]',doc).forEach(el=>{el.href=routeURL('home','end');el.addEventListener('click',e=>{e.preventDefault();goto(layout.pages.findIndex(p=>p.id==='end'));});});
     $$('.cover-visual .is',doc).forEach(s=>s.classList.add('contain'));
     $$('img',doc).forEach(im=>{im.loading='lazy';im.decoding='async';});
-    const hero=$('.cover-visual img',doc)||$('.page img',doc);if(hero){hero.loading='eager';hero.fetchPriority='high';}
+    setupFilms(doc);
+    const hero=$('.film-feature img',doc)||$('.page img',doc);if(hero&&!$('.film video',doc)){hero.loading='eager';hero.fetchPriority='high';}
     if(editing)setEditable(true);observePages();applyEditState();buildDrawer();updateBars();
   }
   let io;
@@ -735,7 +833,8 @@
         const response=await fetch(new URL(file,document.baseURI));if(!response.ok)throw Error(file);
         entries.push([file,new Uint8Array(await response.arrayBuffer())]);
       }
-      const data={layout,text,set:settings};
+      const {rendererPreviousPages,rendererLegacyPages}=window.PUBLISHED_DATA;
+      const data={layout,text,set:settings,rendererPreviousPages,rendererLegacyPages};
       entries.push(['portfolio-data.js','window.PUBLISHED_DATA='+JSON.stringify(data).replace(/</g,'\\u003c')+';\n']);
       for(const r of routes()) {
         const html=template.replaceAll('__BASE__',r.key==='home'?'./':'../../').replaceAll('__TITLE__',esc(titleFor(r)))

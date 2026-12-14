@@ -76,3 +76,10 @@ SVGとMermaidは両方更新してください。片方を編集しても他方�
 - 更新前の編集データはlocalStorageの `eito-before-renderer-20261119` にJSONとして保存します。従来の保存キーも消しません。通常の「バックアップ保存」も引き続き利用してください。
 - コード例は実コードの抜粋です。場所の異なる抜粋は分けて表示し、全体の実装と説明は `NPR_TECHNICAL_NOTES.md` にまとめています。
 - GPU時間は既存の同一実行ファイルによる限定条件での測定。新マップ全域の性能保証や、今回のサイト更新に伴う再計測ではありません。
+
+## 2026年12月14日の更新
+
+- 『ハクメイの栞』の作品URLは `/works/nprtoonrenderer/` のままです。タイトル映像に直接移動するリンクは [こちら](https://leeeito.github.io/works/nprtoonrenderer/#hakumei-film) です。
+- `?edit` では映像下の説明と実装例の文章も編集できます。今回の更新前のブラウザー下書きは、移行時に空き容量があれば `eito-before-renderer-20261214` に保存します。
+- 動画の変更は `portfolio-data.js` 内の `film` ブロックで行います。`video` は動画、`poster` は表紙、`duration` は時間の表示、`chapters` は再生開始秒・表示名・画像の組です。ファイルを追加したら `publish-manifest.json` にも登録します。
+- 画像と動画はページの公開用ZIPにも含まれます。Web版の音声は風とシャッター音です。動画は再生操作の後に読み込みます。

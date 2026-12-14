@@ -9,7 +9,7 @@
 main ブランチのルートディレクトリから公開します。
 
 - index.html: 表紙、作品一覧・目次、プロフィール、連絡先
-- works/nprtoonrenderer/: NPRToonRenderer
+- works/nprtoonrenderer/: ハクメイの栞 / NPRToonRenderer
 - works/normal-tools/: Custom Normal Editing Tools
 - works/bloom-shift/: Bl∞m Shift
 - works/neo-zip/: Neo Zip
@@ -48,3 +48,5 @@ index.html だけでなく、works/・assets/ と共通ファイルも必要で�
 2026-11-03: 作品別ページへの分割、NPRToonRendererの機能更新、実コードに基づくアドオンクラス図を反映。
 
 2026-11-19: NPRToonRendererをネイティブDirectX 12・白凪町・共通NPR/PBR調整へ更新。実行画像の3プリセット比較、5つのコード解説、条件付きのGPU計測結果を掲載しました。説明資料は [NPR_TECHNICAL_NOTES.md](NPR_TECHNICAL_NOTES.md) にまとめています。
+
+2026-12-14　[ハクメイの栞](https://leeeito.github.io/works/nprtoonrenderer/) の実機映像と髪の比較動画、カメラ・ばね・雪解け水の実装解説を追加。白凪駅とカットシーンエディターの画像も更新しました。
