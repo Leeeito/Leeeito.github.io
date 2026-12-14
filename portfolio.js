@@ -271,13 +271,11 @@
     const block=cover?.blocks.find(b=>b.type==='u');
     const next=published.pages.find(p=>p.id==='cover')?.blocks.find(b=>b.type==='u');
     if(!block||!next)return;
-    const previous={eyebrow:'Technical Artist // Graphics Engineer',k:'技術と表現を、\n繋ぐ。',lead:'プログラマー ／ テクニカルアーティスト ポートフォリオ'};
+    const previous={eyebrow:'Technical Artist // Graphics Engineer',k:'プログラマー\nポートフォリオ',lead:'プログラマー ／ テクニカルアーティスト ポートフォリオ'};
     for(const [field,value] of Object.entries(previous)){
       const key=cover.uid+'.'+field;
       if(text[key]===value)delete text[key];
-      if(block[field]!==value)continue;
-      if(field in next)block[field]=next[field];
-      else delete block[field];
+      if(block[field]===value||!(field in block))block[field]=next[field];
     }
   }
 
