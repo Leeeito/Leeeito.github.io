@@ -149,11 +149,10 @@ window.PUBLISHED_DATA={
           {
             "type": "film",
             "uid": "hakumei-film",
-            "duration": "01:30",
             "video": "assets/hakumei-title-1212.mp4",
             "poster": "assets/hakumei-palm.jpg",
             "title": "ハクメイの栞　タイトル画面の実機映像",
-            "cap": "起動時の演出を含む最初の90秒。実機では、澪が歩き始めてから朝と夜を90秒で繰り返します。Web版は風の音とシャッター音のみです。",
+            "cap": "澪が写真を撮る場面から、雪の林道に月が昇るまで。実機映像に風とシャッターの音を添えています。",
             "chapters": [
               [
                 4,
@@ -216,7 +215,6 @@ window.PUBLISHED_DATA={
             "chips": [
               "リアルタイム演出",
               "NPR / PBR",
-              "髪・衣服のばね",
               "手足のIK",
               "足跡・雪面変形",
               "GPUインスタンシング",
@@ -241,7 +239,7 @@ window.PUBLISHED_DATA={
             "uid": "hakumei-camera",
             "k": "一枚の写真から、澪の肩越しへ",
             "problem": "実際に降っている雪の位置を、そのままスマホの写真に残したい。",
-            "approach": "開始5秒で描画結果をGPU上のテクスチャにコピーし、スマホに表示します。カメラは画面の正面から肩越しへ、4つの制御点で定めた三次ベジェ曲線に沿って引きます。",
+            "approach": "シャッターを切った瞬間の景色をGPU上でコピーし、スマホの画面に表示します。そこから三次ベジェ曲線に沿ってカメラを引き、澪の肩越しまで回り込みます。",
             "result": "スマホの中の雪だけが止まり、その周りでは雪が降り続けます。",
             "language": "C++",
             "source": "src/Game/Cinematics/titleFilm.cpp / Bezier / Shot",
@@ -254,27 +252,6 @@ window.PUBLISHED_DATA={
             "uid": "hakumei-palm",
             "k": "一粒の雪を、動く手のひらに合わせる",
             "p": "肩から手首までの距離と腕の長さから、余弦定理で肘の位置を求めます。腕のポーズを決めた後で手のひらの位置をワールド座標に変換し、その位置に雪を落とします。手を上げる動きに合わせて、雪の着地点もついてきます。"
-          },
-          {
-            "type": "film",
-            "uid": "hakumei-compare",
-            "duration": "00:06.5",
-            "title": "澪の髪の揺れを調整前後で比較",
-            "video": "assets/hakumei-hair-1212.mp4",
-            "poster": "assets/hakumei-hair.jpg",
-            "cap": "左が調整前、右が調整後。同じカメラで歩行中と立ち止まった場面を拡大して、等速で並べました。"
-          },
-          {
-            "type": "engineering",
-            "uid": "hakumei-spring",
-            "k": "歩みに少し遅れて揺れる毛先",
-            "problem": "髪の揺れを大きくすると、着地のたびに短い前髪まで細かく震えました。",
-            "approach": "首の上に置いた基準点の位置を2段階で平滑化し、ばねに渡す加速度を求めます。上下方向の入力は1割に抑え、根元から毛先に向かって慣性を強めました。",
-            "result": "歩行中の横揺れは約0.9 pxから約5.2 pxへ。頭の動きを差し引くため、ばねを切ったときとの位置の差を測りました。",
-            "language": "C++",
-            "source": "src/Engine/Graphics/Model/modelReferenceSecondary.inl / HairMotion",
-            "code": "const float k=-std::expm1(-13.f*dt);\nconst auto d1=Sub(anchor,hairAnchorFast),d2=Sub(hairAnchorFast,hairAnchorSlow);\nconst float rate=k/dt;\nauto accel=Mul(Sub(d1,d2),rate*rate);\nhairAnchorFast=Add(hairAnchorFast,Mul(d1,k));\nhairAnchorSlow=Add(hairAnchorSlow,Mul(Sub(hairAnchorFast,hairAnchorSlow),k));\n// Reject most of the vertical foot-strike impulse. Soft-limit sudden\n// turns so they cannot throw the short face guides against their stops.\naccel.y*=.10f;",
-            "codeNote": "1080pで18〜20.5秒を比較。物理更新は60 Hz、記録は30 fps。髪の25,670頂点それぞれで画面上の左右の振れ幅を求め、その95パーセンタイルを比較しました。"
           },
           {
             "type": "engineering",
@@ -359,7 +336,7 @@ window.PUBLISHED_DATA={
             "type": "p",
             "uid": "npr-traversal",
             "k": "地面とつながる動き",
-            "p": "歩行・走行・待機・ジャンプをつなぎ、段差や斜面ではTwo Bone IKで足と腰を補正。左右の腕は手の目標位置と肘の曲がる方向を指定し、元のモーションへ混ぜます。髪・服の揺れも調整できます。"
+            "p": "歩行・走行・待機・ジャンプをつなぎ、段差や斜面ではTwo Bone IKで足と腰を補正します。両腕は手を伸ばす位置と肘を曲げる方向を指定し、元のモーションに重ねます。"
           },
           {
             "type": "p",
@@ -371,7 +348,7 @@ window.PUBLISHED_DATA={
             "type": "p",
             "uid": "npr-snow-deform",
             "k": "足の大きさに合わせて、雪を凹ませる",
-            "p": "足の接地位置と足裏の大きさを使って雪面を変形し、縁と陰影を付けた足跡を残します。約1秒で消える設定にし、保持・更新する足跡を抑えています。橋やアスファルトには雪の変形を適用しません。"
+            "p": "足裏の形と接地位置に合わせて雪面をへこませ、縁に陰影をつけて足跡を残します。足跡は徐々に消え、橋やアスファルトでは地面が変形しないようにしました。"
           }
         ],
         "uid": "p4"
@@ -539,7 +516,7 @@ window.PUBLISHED_DATA={
             "type": "p",
             "uid": "npr-current-stage",
             "k": "ゲームとタイトルで共有する仕組み",
-            "p": "手足の位置を補正するIKや髪・服の揺れは、探索中もタイトルでも使います。タイトルではカメラと澪の動きを同じ時間軸で制御し、写真を撮る導入は一度だけ再生します。"
+            "p": "探索中に段差へ足を合わせるときも、タイトルで澪が手を差し出すときも、同じIKの仕組みを使います。タイトルではカメラと澪のポーズを同じ時間軸で制御しています。"
           },
           {
             "type": "p",
@@ -1444,7 +1421,7 @@ window.PUBLISHED_DATA={
     "teamRolePresentationVersion": 1,
     "ballisticShaderVersion": 1,
     "multiPageVersion": 1,
-    "rendererUpdateVersion": 20261214
+    "rendererUpdateVersion": 2026121402
   },
   "text": {},
   "set": {
@@ -2199,5 +2176,33 @@ window.PUBLISHED_DATA={
       ],
       "uid": "p6"
     }
-  ]
+  ],
+  "rendererFilmDefaults": {
+    "hakumei-film": {
+      "cap": "起動時の演出を含む最初の90秒。実機では、澪が歩き始めてから朝と夜を90秒で繰り返します。Web版は風の音とシャッター音のみです。"
+    },
+    "hakumei-camera": {
+      "approach": "開始5秒で描画結果をGPU上のテクスチャにコピーし、スマホに表示します。カメラは画面の正面から肩越しへ、4つの制御点で定めた三次ベジェ曲線に沿って引きます。"
+    },
+    "npr-current-tags": {
+      "chips": [
+        "リアルタイム演出",
+        "NPR / PBR",
+        "髪・衣服のばね",
+        "手足のIK",
+        "足跡・雪面変形",
+        "GPUインスタンシング",
+        "CPU / GPU計測"
+      ]
+    },
+    "npr-traversal": {
+      "p": "歩行・走行・待機・ジャンプをつなぎ、段差や斜面ではTwo Bone IKで足と腰を補正。左右の腕は手の目標位置と肘の曲がる方向を指定し、元のモーションへ混ぜます。髪・服の揺れも調整できます。"
+    },
+    "npr-snow-deform": {
+      "p": "足の接地位置と足裏の大きさを使って雪面を変形し、縁と陰影を付けた足跡を残します。約1秒で消える設定にし、保持・更新する足跡を抑えています。橋やアスファルトには雪の変形を適用しません。"
+    },
+    "npr-current-stage": {
+      "p": "手足の位置を補正するIKや髪・服の揺れは、探索中もタイトルでも使います。タイトルではカメラと澪の動きを同じ時間軸で制御し、写真を撮る導入は一度だけ再生します。"
+    }
+  }
 };

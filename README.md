@@ -49,4 +49,4 @@ index.html だけでなく、works/・assets/ と共通ファイルも必要で�
 
 2026-11-19: NPRToonRendererをネイティブDirectX 12・白凪町・共通NPR/PBR調整へ更新。実行画像の3プリセット比較、5つのコード解説、条件付きのGPU計測結果を掲載しました。説明資料は [NPR_TECHNICAL_NOTES.md](NPR_TECHNICAL_NOTES.md) にまとめています。
 
-2026-12-14　[ハクメイの栞](https://leeeito.github.io/works/nprtoonrenderer/) の実機映像と髪の比較動画、カメラ・ばね・雪解け水の実装解説を追加。白凪駅とカットシーンエディターの画像も更新しました。
+2026-12-14　[ハクメイの栞](https://leeeito.github.io/works/nprtoonrenderer/) の実機映像と、カメラ・手のIK・雪解け水の実装解説を追加。白凪駅とカットシーンエディターの画像も更新しました。

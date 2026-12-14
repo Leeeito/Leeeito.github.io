@@ -122,12 +122,24 @@
   function migrateRendererUpdate() {
     const published=window.PUBLISHED_DATA,version=published.layout.rendererUpdateVersion;
     if(!version||layout.rendererUpdateVersion===version||viewOnly)return;
-    const baseline=(!layout.rendererUpdateVersion&&published.rendererLegacyPages)||published.rendererPreviousPages||[];
+    let baseline=(!layout.rendererUpdateVersion&&published.rendererLegacyPages)||published.rendererPreviousPages||[];
+    const filmDraft=layout.rendererUpdateVersion===20261214;
+    if(filmDraft){
+      // Only these fields differ between the first reel and this revision.
+      baseline=deep(published.layout.pages.filter(p=>p.id.startsWith('npr-')));
+      for(const p of baseline)for(const b of p.blocks)Object.assign(b,published.rendererFilmDefaults?.[b.uid]);
+    }
     if(!baseline.length)return;
     // Preserve a recoverable draft before updating content. Do not erase the prior storage keys.
     const backupKey='eito-before-renderer-'+version;
     try{if(!localStorage.getItem(backupKey))localStorage.setItem(backupKey,JSON.stringify({layout,text,set:settings}));}
     catch(e){return;}
+    if(filmDraft){
+      const title=layout.pages.find(p=>p.id==='npr-title');
+      if(title)title.blocks=title.blocks.filter(b=>!['hakumei-compare','hakumei-spring'].includes(b.uid));
+      const film=layout.pages.find(p=>p.id==='npr-1')?.blocks.find(b=>b.uid==='hakumei-film');
+      if(film)delete film.duration;
+    }
     const old=new Map(baseline.map(p=>[p.id,p]));
     for(const next of published.layout.pages.filter(p=>p.id.startsWith('npr-'))) {
       const index=layout.pages.findIndex(p=>p.id===next.id);
@@ -322,12 +334,11 @@
 
   function renderFilm(b) {
     const chapters=(b.chapters||[]).map(([at,name,thumb])=>{
-      const stamp=String(Math.floor(at/60)).padStart(2,'0')+':'+String(at%60).padStart(2,'0');
-      return '<button type="button" data-seek="'+Number(at)+'" aria-label="'+stamp+' '+esc(name)+'から再生">'+
-        '<img alt="" width="1920" height="1080" src="'+esc(src(thumb))+'"><span>'+esc(name)+'</span><small>'+stamp+'</small></button>';
+      return '<button type="button" data-seek="'+Number(at)+'" aria-label="'+esc(name)+'から再生">'+
+        '<img alt="" width="1920" height="1080" src="'+esc(src(thumb))+'"><span>'+esc(name)+'</span></button>';
     });
     return '<figure class="film" id="'+esc(b.uid)+'">'+
-      '<button type="button" class="reel-start" aria-label="'+esc(b.title)+'を再生"><img alt="" src="'+esc(src(b.poster))+'" width="1600" height="900"><span aria-hidden="true">'+esc(b.duration)+'</span></button>'+
+      '<button type="button" class="reel-start" aria-label="'+esc(b.title)+'を再生"><img alt="" src="'+esc(src(b.poster))+'" width="1600" height="900"></button>'+
       '<video hidden controls playsinline preload="none" width="1600" height="900" aria-label="'+esc(b.title)+'" poster="'+esc(src(b.poster))+'" src="'+esc(src(b.video))+'"></video>'+
       (chapters.length?'<div class="scene-jumps" role="group" aria-label="場面を選んで再生">'+chapters.join('')+'</div>':'')+
       '<figcaption>'+T(b.uid,'cap',b.cap,'span')+' <a href="'+esc(src(b.video))+'">MP4を開く ↗</a></figcaption></figure>';
@@ -401,7 +412,7 @@
     const anchor=visibleRendererFilm()?'hakumei-film':'npr-1';
     return '<a class="film-feature" href="'+esc(routeURL(work.key,anchor))+'">'+
       '<img alt="雪の林道で、スマホの写真を見つめる澪" width="1920" height="1080" src="assets/hakumei-dawn.jpg">'+
-      '<div class="feature-meta"><span>ハクメイの栞</span><span>'+(anchor==='hakumei-film'?'タイトル映像　01:30':'作品を見る')+'　↗</span></div></a>';
+      '<div class="feature-meta"><span>ハクメイの栞</span><span>'+(anchor==='hakumei-film'?'タイトル映像を見る':'作品を見る')+'　↗</span></div></a>';
   }
   function visibleRendererFilm(){
     return layout.pages.some(p=>p.id==='npr-1'&&p.blocks.some(b=>b.uid==='hakumei-film'));
@@ -438,19 +449,18 @@
             '<div class="cover-eyebrow">' + T(p.uid, 'eyebrow', b.eyebrow, 'span') + '</div>' +
             '<div class="cover-k">' + T(p.uid, 'k', b.k, 'span') + '</div>' +
             '<div class="cover-lead">' + T(p.uid, 'lead', b.lead, 'span') + '</div>' +
-            '<div class="signature">'+
-              (b.img ? '<div class="cover-visual">' + IMG({...b,cap:b.name}) + '</div>' : '') +
-              '<div><div class="cover-name">' +
+            '<div class="cover-name">' +
               '<span class="ja">' + T(p.uid, 'name', b.name, 'span') + '</span>' +
               '<span class="en">' + T(p.uid, 'en', b.en, 'span') + '</span>' +
             '</div>' +
-            '<div class="cover-school">' + T(p.uid, 'school', b.school, 'span') + '</div></div></div>' +
+            '<div class="cover-school">' + T(p.uid, 'school', b.school, 'span') + '</div>' +
             '<div class="cover-cta">' +
               '<a class="btn primary" data-go-next="1">' + T(p.uid, 'cta1', b.cta1, 'span') + ' ↓</a>' +
               '<a class="btn" data-go-last="1">' + T(p.uid, 'cta2', b.cta2, 'span') + '</a>' +
             '</div>' +
+            featuredTitle() +
           '</div>' +
-          featuredTitle() +
+          (b.img ? '<div class="cover-visual">' + IMG({...b,cap:b.name}) + '</div>' : '') +
           '</div>';
       }
       case 'toc': return renderWorkIndex();
@@ -537,7 +547,7 @@
     $$('.cover-visual .is',doc).forEach(s=>s.classList.add('contain'));
     $$('img',doc).forEach(im=>{im.loading='lazy';im.decoding='async';});
     setupFilms(doc);
-    const hero=$('.film-feature img',doc)||$('.page img',doc);if(hero&&!$('.film video',doc)){hero.loading='eager';hero.fetchPriority='high';}
+    const hero=$('.cover-visual img',doc)||$('.page img',doc);if(hero&&!$('.film video',doc)){hero.loading='eager';hero.fetchPriority='high';}
     if(editing)setEditable(true);observePages();applyEditState();buildDrawer();updateBars();
   }
   let io;
@@ -833,8 +843,8 @@
         const response=await fetch(new URL(file,document.baseURI));if(!response.ok)throw Error(file);
         entries.push([file,new Uint8Array(await response.arrayBuffer())]);
       }
-      const {rendererPreviousPages,rendererLegacyPages}=window.PUBLISHED_DATA;
-      const data={layout,text,set:settings,rendererPreviousPages,rendererLegacyPages};
+      const {rendererPreviousPages,rendererLegacyPages,rendererFilmDefaults}=window.PUBLISHED_DATA;
+      const data={layout,text,set:settings,rendererPreviousPages,rendererLegacyPages,rendererFilmDefaults};
       entries.push(['portfolio-data.js','window.PUBLISHED_DATA='+JSON.stringify(data).replace(/</g,'\\u003c')+';\n']);
       for(const r of routes()) {
         const html=template.replaceAll('__BASE__',r.key==='home'?'./':'../../').replaceAll('__TITLE__',esc(titleFor(r)))
