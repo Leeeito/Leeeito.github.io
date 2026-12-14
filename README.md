@@ -1,6 +1,6 @@
 # Eito Tomioka Portfolio
 
-富岡栄斗の Technical Artist / Graphics Engineer ポートフォリオです。
+グラフィックスエンジニア・テクニカルアーティスト志望、富岡栄斗のプログラマーポートフォリオ。
 
 公開サイト: https://leeeito.github.io/
 

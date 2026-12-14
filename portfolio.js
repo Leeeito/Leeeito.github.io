@@ -25,7 +25,7 @@
   const src = u => (window.ASSET_MAP && window.ASSET_MAP[u]) || u;
 
   const FIXED_ROUTES = [
-    {key:'home',label:'ホーム',group:'',ids:['cover','toc','profile','end']},
+    {key:'home',label:'ホーム',group:'',summary:'グラフィックスエンジニア・テクニカルアーティスト志望、富岡栄斗のプログラマーポートフォリオ。',ids:['cover','toc','profile','end']},
     {key:'nprtoonrenderer',label:'ハクメイの栞',group:'個人制作',prefix:'npr-',image:'assets/hakumei-night.jpg',summary:'雪国を巡る探索・撮影ゲーム。自作の描画基盤 NPRToonRenderer とタイトル演出を、実機映像とコードで紹介します。',status:'開発中 / C++・DirectX 12'},
     {key:'normal-tools',label:'Custom Normal Editing Tools',group:'個人制作',prefix:'cne-',image:'assets/cne-after.jpg',summary:'陰影を整えるBlender法線編集アドオン。実コードのクラス図を掲載。',status:'Blender / Python'},
     {key:'bloom-shift',label:'Bl∞m Shift',group:'チーム制作',prefix:'bloom-',image:'assets/bloom-anim.jpg',summary:'2Dワイヤーアクション。アニメーション実装、企画・仕様、進行管理を担当。',status:'11人 / DirectX 11'},
@@ -56,7 +56,7 @@
   }
   function visiblePages(){return layout.pages.filter(p=>p.id!=='team-works'&&routeFor(p)===activeRoute);}
   function pageURL(index){const p=layout.pages[index];return routeURL(routeFor(p),p?.id);}
-  function titleFor(route){if(route.key==='nprtoonrenderer')return 'ハクメイの栞 / NPRToonRenderer｜富岡栄斗 ポートフォリオ';return route.key==='home'?'富岡栄斗 — Technical Artist / Graphics Engineer':route.label+'｜富岡栄斗 ポートフォリオ';}
+  function titleFor(route){if(route.key==='nprtoonrenderer')return 'ハクメイの栞 / NPRToonRenderer｜富岡栄斗 ポートフォリオ';return route.key==='home'?'富岡栄斗｜プログラマーポートフォリオ':route.label+'｜富岡栄斗 ポートフォリオ';}
   function renderWorkIndex() {
     let html='<h1 class="h1">作品一覧・目次</h1><p class="index-lead">作品名をタップすると、それぞれの詳細ページへ移動します。</p>';
     for(const group of ['個人制作','チーム制作','作品']) {
@@ -265,6 +265,22 @@
     save(LS.text, text);
   }
 
+  // Keep the cover in older editor drafts current without touching custom copy.
+  function updateCoverDefaults(published) {
+    const cover=layout.pages.find(p=>p.id==='cover');
+    const block=cover?.blocks.find(b=>b.type==='u');
+    const next=published.pages.find(p=>p.id==='cover')?.blocks.find(b=>b.type==='u');
+    if(!block||!next)return;
+    const previous={eyebrow:'Technical Artist // Graphics Engineer',k:'技術と表現を、\n繋ぐ。',lead:'プログラマー ／ テクニカルアーティスト ポートフォリオ'};
+    for(const [field,value] of Object.entries(previous)){
+      const key=cover.uid+'.'+field;
+      if(text[key]===value)delete text[key];
+      if(block[field]!==value)continue;
+      if(field in next)block[field]=next[field];
+      else delete block[field];
+    }
+  }
+
   function initData() {
     const published=window.PUBLISHED_DATA;
     const legacyLayout=!viewOnly?read('eito-npr20261028-layout',null):null;
@@ -273,6 +289,7 @@
     settings=Object.assign({},DEFAULTS,viewOnly?published.set:(read(LS.set,null)||published.set));
     migrateMultiPage();
     migrateRendererUpdate();
+    if(!viewOnly)updateCoverDefaults(published.layout);
     let seq=layout.seq||1;
     walkBlocks(b=>{if(!b.uid)b.uid='b'+(seq++);});layout.seq=seq;
     if(!viewOnly){save(LS.layout,layout);save(LS.text,text);}
@@ -446,7 +463,7 @@
         const p = page;
         return '<div class="cover-layout">' +
           '<div>' +
-            '<div class="cover-eyebrow">' + T(p.uid, 'eyebrow', b.eyebrow, 'span') + '</div>' +
+            ((text[p.uid+'.eyebrow']??b.eyebrow) ? '<div class="cover-eyebrow">' + T(p.uid, 'eyebrow', b.eyebrow, 'span') + '</div>' : '') +
             '<div class="cover-k">' + T(p.uid, 'k', b.k, 'span') + '</div>' +
             '<div class="cover-lead">' + T(p.uid, 'lead', b.lead, 'span') + '</div>' +
             '<div class="cover-name">' +

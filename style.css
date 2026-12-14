@@ -459,7 +459,7 @@ body.editing .is.empty[data-placeholder]::after { content: "クリックして�
 /* Winter reel and chapter navigation */
 #cover .cover-layout {grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(22px,4vw,56px)}
 #cover .cover-eyebrow {font-size:.72rem;letter-spacing:.135em}
-#cover .cover-lead {font-size:.9rem}
+#cover .cover-lead {font-size:.975rem;letter-spacing:.02em;color:var(--accent);font-weight:500;line-height:1.65;text-wrap:balance}
 #cover .cover-visual {width:min(100%,390px);max-height:none}
 #cover .cover-visual .is {border:0;background:none;cursor:zoom-in}
 #cover .cover-visual img {max-height:530px}
@@ -506,9 +506,9 @@ body.editing .is.empty[data-placeholder]::after { content: "クリックして�
  #cover .cover-school {font-size:.8rem}
  #cover .cover-cta {margin-top:18px}
  #cover .film-feature {gap:16px;margin-top:24px}
- #cover .cover-k {font-size:calc(var(--font-base)*var(--scale-h1)*.85)}
+ #cover .cover-k {font-size:min(calc(var(--font-base)*var(--scale-h1)*.85),11.5vw)}
  #cover .cover-eyebrow {font-size:.65rem;letter-spacing:.12em;margin-bottom:18px}
- #cover .cover-lead {margin-top:15px;font-size:.87rem}
+ #cover .cover-lead {margin-top:16px;font-size:.9rem;letter-spacing:0}
  .cover-cta {margin-top:20px}
  .feature-meta span:last-child {font-size:.75rem}
  #npr-1 {padding-top:16px}
@@ -525,7 +525,6 @@ body.editing .is.empty[data-placeholder]::after { content: "クリックして�
 }
 
 
-#cover .cover-lead {text-wrap:balance}
 .film .reel-start {display:block;width:100%;background:#0b1320;border:0;cursor:pointer;position:relative;border-radius:5px;overflow:hidden;padding:0;margin:0 auto}
 .film .reel-start img {display:block;width:100%;height:auto}
 .film [hidden] {display:none}
@@ -534,4 +533,4 @@ body.editing .is.empty[data-placeholder]::after { content: "クリックして�
 .reel-start::before {width:clamp(48px,6vw,78px);aspect-ratio:1;border-radius:50%;border:1px solid #e4f4ffbc;background:#0a183a85;box-shadow:0 4px 18px #12204544;backdrop-filter:blur(8px)}
 .reel-start::after {border:clamp(8px,1vw,13px) solid transparent;border-right:0;border-left:clamp(13px,1.5vw,22px) solid white;margin-left:2px}
 .reel-start:hover::before {background:#294879cc}
-@media(max-width:420px){#cover .cover-lead {font-size:clamp(.75rem,3.32vw,.85rem)}}
+@media(max-width:420px){#cover .cover-lead {font-size:clamp(.78rem,3.45vw,.9rem)}}

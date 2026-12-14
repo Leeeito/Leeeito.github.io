@@ -12,9 +12,8 @@ window.PUBLISHED_DATA={
           },
           {
             "type": "u",
-            "eyebrow": "Technical Artist // Graphics Engineer",
-            "k": "技術と表現を、\n繋ぐ。",
-            "lead": "プログラマー ／ テクニカルアーティスト ポートフォリオ",
+            "k": "プログラマー\nポートフォリオ",
+            "lead": "グラフィックスエンジニア・テクニカルアーティスト志望",
             "name": "富岡 栄斗",
             "en": "Eito Tomioka",
             "school": "HAL東京 ゲーム4年制学科　ゲーム制作専攻　3年",
